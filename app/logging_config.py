@@ -6,8 +6,12 @@ import json
 from typing import Any, Dict
 
 class JSONFormatter(logging.Formatter):
-    """Custom JSON formatter for structured logging"""
-    
+    """
+    Custom JSON formatter for structured logging.
+
+    Formats log records as JSON objects with timestamp, level, logger name,
+    message, module, function, line, and optional exception, user_id, and request_id.
+    """
     def format(self, record: logging.LogRecord) -> str:
         log_entry = {
             "timestamp": datetime.utcnow().isoformat(),
@@ -31,8 +35,16 @@ class JSONFormatter(logging.Formatter):
         return json.dumps(log_entry)
 
 def setup_logging(log_level: str = "INFO", log_file: str = None) -> None:
-    """Configure structured logging for production"""
-    
+    """
+    Configure structured logging for production.
+
+    Args:
+        log_level (str): Logging level (e.g., "INFO", "DEBUG").
+        log_file (str, optional): Path to a log file. If provided, logs will also be written to this file.
+
+    This function sets up the root logger to use JSON formatting for both console and file outputs.
+    It also configures third-party loggers (uvicorn, sqlalchemy) to reduce noise.
+    """
     # Create logs directory
     if log_file:
         Path(log_file).parent.mkdir(parents=True, exist_ok=True)
@@ -61,5 +73,13 @@ def setup_logging(log_level: str = "INFO", log_file: str = None) -> None:
     logging.getLogger("sqlalchemy.engine").setLevel(logging.WARNING)
 
 def get_logger(name: str) -> logging.Logger:
-    """Get logger instance with proper configuration"""
+    """
+    Get logger instance with proper configuration.
+
+    Args:
+        name (str): Name of the logger.
+
+    Returns:
+        logging.Logger: Configured logger instance.
+    """
     return logging.getLogger(name)

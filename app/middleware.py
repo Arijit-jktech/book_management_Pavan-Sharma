@@ -1,10 +1,7 @@
 import time
 import uuid
-from typing import Callable
-from fastapi import Request, Response, HTTPException
+from fastapi import Request, HTTPException
 from fastapi.responses import JSONResponse
-import logging
-from contextlib import asynccontextmanager
 from app.logging_config import get_logger
 
 logger = get_logger(__name__)

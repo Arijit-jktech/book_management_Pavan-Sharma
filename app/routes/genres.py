@@ -10,6 +10,18 @@ router = APIRouter(prefix="/genres", tags=["Genres"])
 
 @router.post("/", response_model=GenreResponse)
 async def create_genre(genre: GenreCreate, db: AsyncSession = Depends(get_db)):
+    """
+    Create a new genre in the database.
+    Args:
+        genre (GenreCreate): The genre data to create, validated by the GenreCreate schema.
+        db (AsyncSession, optional): The asynchronous database session dependency.
+    Returns:
+        Genre: The newly created Genre object.
+    Raises:
+        HTTPException: 
+            - 400 if a genre with the same name already exists.
+            - 500 if there is an unexpected error during genre creation.
+    """
     try:
         result = await db.execute(select(Genre).where(Genre.name == genre.name))
         if result.scalar_one_or_none():

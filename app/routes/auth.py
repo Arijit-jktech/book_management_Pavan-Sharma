@@ -1,11 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
+
 from app.database import get_db
-from app.models import User, Role
+from app.models import User, Role, AuthToken
 from app.security import hash_password, verify_password, create_access_token
-from pydantic import BaseModel
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -15,6 +16,13 @@ class SignupRequest(BaseModel):
 
 @router.post("/signup")
 async def signup(data: SignupRequest, db: AsyncSession = Depends(get_db)):
+    """
+    Register a new user with the default 'user' role.
+    - Checks if the username already exists.
+    - Creates the default user role if it does not exist.
+    - Hashes the password and saves the user.
+    - Assigns the default role to the new user.
+    """
     try:
         # Check if user exists
         result = await db.execute(select(User).where(User.username == data.username))
@@ -57,6 +65,12 @@ async def signup(data: SignupRequest, db: AsyncSession = Depends(get_db)):
 
 @router.post("/create-admin")
 async def create_admin(data: SignupRequest, db: AsyncSession = Depends(get_db)):
+    """
+    Create a new admin user.
+    - Checks if the admin role exists, creates it if not.
+    - Hashes the password and saves the admin user.
+    - Assigns the admin role to the new user.
+    """
     try:
         # Check if admin role exists, create if not
         admin_role_result = await db.execute(select(Role).where(Role.name == "admin"))
@@ -92,6 +106,12 @@ async def create_admin(data: SignupRequest, db: AsyncSession = Depends(get_db)):
 
 @router.post("/login")
 async def login(data: SignupRequest, db: AsyncSession = Depends(get_db)):
+    """
+    Authenticate a user and return a JWT access token.
+    - Verifies the username and password.
+    - Loads user roles.
+    - Returns a JWT token with user info and roles.
+    """
     try:
         result = await db.execute(
             select(User).options(selectinload(User.roles)).where(User.username == data.username)
@@ -118,6 +138,28 @@ async def login(data: SignupRequest, db: AsyncSession = Depends(get_db)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Login error: {str(e)}")
 
+
 @router.post("/logout")
-async def logout():
-    return {"message": "Logout handled on client side (JWT invalidation)"}
+async def logout(token: str = None, db: AsyncSession = Depends(get_db)):
+    """
+    Handle user logout by revoking the JWT token.
+    - Stores the token in the database as revoked.
+    - Clients should send the token in the request body or Authorization header.
+    """
+
+    if not token:
+        # Try to extract token from Authorization header if not provided directly
+        import re
+        request: Request = db.bind  # Hack: get the request object from dependency
+        if hasattr(request, "headers"):
+            auth_header = request.headers.get("Authorization")
+            if auth_header and auth_header.lower().startswith("bearer "):
+                token = auth_header[7:]
+    if not token:
+        raise HTTPException(status_code=400, detail="Token required for logout")
+
+    # Store the token as revoked in the database
+    revoked_token = AuthToken(token=token, is_revoked=True)
+    db.add(revoked_token)
+    await db.commit()
+    return {"message": "Logout successful. Token revoked."}

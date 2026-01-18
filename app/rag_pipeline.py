@@ -1,4 +1,3 @@
-import json
 import numpy as np
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -7,9 +6,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.models import Book, Review
 
+
 class RAGPipeline:
     def __init__(self):
-        self.embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
+        from app.config import settings  # Assuming you have a config/settings module
+
+        model_name = settings.EMBEDDING_MODEL_NAME
+        self.embedding_model = SentenceTransformer(model_name)
         self.embeddings_store = {}  # In-memory store: {book_id: {"embedding": [...], "metadata": {...}, "content": "..."}}
     
     def generate_embeddings(self, text: str) -> List[float]:

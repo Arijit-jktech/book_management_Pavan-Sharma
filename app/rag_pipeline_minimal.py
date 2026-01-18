@@ -4,11 +4,33 @@ from sqlalchemy import select
 from app.models import Book, Review
 
 class MinimalRAGPipeline:
+    """
+    Minimal Retrieval-Augmented Generation (RAG) pipeline for book search and retrieval.
+
+    This class provides basic methods to:
+    - Generate simple hash-based embeddings for text.
+    - Index book content and associated reviews for search.
+    - Perform simple keyword-based similarity search over indexed books.
+
+    Attributes:
+        embeddings_store (dict): In-memory store for embeddings and metadata.
+    """
     def __init__(self):
+        """
+        Initialize the MinimalRAGPipeline with an empty embeddings store.
+        """
         self.embeddings_store = {}
     
     def generate_embeddings(self, text: str) -> List[float]:
-        """Simple hash-based embeddings for minimal footprint"""
+        """
+        Generate a simple hash-based embedding vector for the given text.
+
+        Args:
+            text (str): Input text to embed.
+
+        Returns:
+            List[float]: 100-dimensional embedding vector based on character frequencies.
+        """
         # Simple character frequency based embedding
         chars = {}
         for char in text.lower():
@@ -22,7 +44,16 @@ class MinimalRAGPipeline:
         return embedding
     
     async def index_book(self, db: AsyncSession, book_id: int):
-        """Index a book's content for search"""
+        """
+        Index a book's content and its reviews for search.
+
+        Args:
+            db (AsyncSession): SQLAlchemy async database session.
+            book_id (int): ID of the book to index.
+
+        Side Effects:
+            Updates the embeddings_store with the book's embedding, metadata, and content.
+        """
         try:
             result = await db.execute(select(Book).where(Book.id == book_id))
             book = result.scalar_one_or_none()
@@ -64,7 +95,16 @@ class MinimalRAGPipeline:
             pass
     
     def search_similar_books(self, query: str, n_results: int = 5) -> List[Dict[str, Any]]:
-        """Simple text matching search"""
+        """
+        Search for books similar to the query using simple keyword matching.
+
+        Args:
+            query (str): Search query string.
+            n_results (int): Number of top results to return.
+
+        Returns:
+            List[Dict[str, Any]]: List of matching books with similarity scores, metadata, and content.
+        """
         if not self.embeddings_store:
             return []
         

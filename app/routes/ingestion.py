@@ -11,6 +11,15 @@ router = APIRouter(prefix="/ingestion", tags=["Ingestion"])
 
 @router.post("/trigger/{document_id}")
 async def trigger_ingestion(document_id: int, db: AsyncSession = Depends(get_db)):
+    """
+    Trigger ingestion for a document.
+
+    - Checks if the document exists.
+    - Creates a new ingestion job with status 'running'.
+    - Starts the ingestion process asynchronously.
+    - Returns the job ID.
+    - Raises 404 if the document is not found.
+    """
     # Check if document exists
     result = await db.execute(select(Document).where(Document.id == document_id))
     document = result.scalar_one_or_none()
@@ -29,7 +38,12 @@ async def trigger_ingestion(document_id: int, db: AsyncSession = Depends(get_db)
     return {"message": "Ingestion started", "job_id": job.id}
 
 async def process_ingestion_job(job_id: int):
-    """Simulate ingestion processing"""
+    """
+    Simulate ingestion processing.
+
+    - Waits for a short period to simulate processing.
+    - Updates the job status to 'completed' after processing.
+    """
     await asyncio.sleep(2)  # Simulate processing time
     
     from app.database import AsyncSessionLocal
@@ -42,6 +56,13 @@ async def process_ingestion_job(job_id: int):
 
 @router.get("/status/{job_id}")
 async def ingestion_status(job_id: int, db: AsyncSession = Depends(get_db)):
+    """
+    Get the status of an ingestion job.
+
+    - Retrieves the job by ID.
+    - Returns the job status and creation time.
+    - Raises 404 if the job is not found.
+    """
     result = await db.execute(select(IngestionJob).where(IngestionJob.id == job_id))
     job = result.scalar_one_or_none()
     if not job:
@@ -50,7 +71,12 @@ async def ingestion_status(job_id: int, db: AsyncSession = Depends(get_db)):
 
 @router.get("/jobs")
 async def list_ingestion_jobs(db: AsyncSession = Depends(get_db)):
-    """List all ingestion jobs with their status"""
+    """
+    List all ingestion jobs with their status.
+
+    - Joins jobs with document filenames.
+    - Returns a list of jobs with document info and status.
+    """
     result = await db.execute(
         select(IngestionJob, Document.filename)
         .join(Document, IngestionJob.document_id == Document.id)
@@ -71,7 +97,12 @@ async def list_ingestion_jobs(db: AsyncSession = Depends(get_db)):
 
 @router.get("/today-count")
 async def today_processed_count(db: AsyncSession = Depends(get_db)):
-    """Get today's processed job count"""
+    """
+    Get today's processed job count.
+
+    - Counts the number of jobs completed today.
+    - Returns the count.
+    """
     today = datetime.now().date()
     
     result = await db.execute(
@@ -89,7 +120,13 @@ async def today_processed_count(db: AsyncSession = Depends(get_db)):
 
 @router.post("/complete-stuck-jobs")
 async def complete_stuck_jobs(db: AsyncSession = Depends(get_db)):
-    """Complete jobs that are stuck in running status"""
+    """
+    Complete jobs that are stuck in running status.
+
+    - Finds jobs running for more than 5 minutes.
+    - Marks them as completed.
+    - Returns the number of jobs updated.
+    """
     # Find jobs running for more than 5 minutes
     cutoff_time = datetime.now() - timedelta(minutes=5)
     

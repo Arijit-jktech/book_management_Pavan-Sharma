@@ -1,5 +1,17 @@
 async def generate_summary_llama3(content: str) -> str:
-    """Minimal summary generation without external API"""
+    """
+    Generate a minimal extractive summary from the provided content.
+
+    This function splits the input content into sentences and selects the first
+    few sentences as a simple summary. If no suitable sentences are found,
+    it returns a default message.
+
+    Args:
+        content (str): The text content to summarize.
+
+    Returns:
+        str: The generated summary or a fallback message.
+    """
     # Simple extractive summary - take first few sentences
     sentences = content.split('.')
     summary_sentences = []
@@ -14,5 +26,13 @@ async def generate_summary_llama3(content: str) -> str:
     return '. '.join(summary_sentences) + '.'
 
 async def generate_summary(content: str) -> str:
-    """Fallback to minimal summary"""
+    """
+    Fallback summary generation using the minimal extractive method.
+
+    Args:
+        content (str): The text content to summarize.
+
+    Returns:
+        str: The generated summary.
+    """
     return await generate_summary_llama3(content)

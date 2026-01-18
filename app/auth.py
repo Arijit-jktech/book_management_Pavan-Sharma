@@ -45,18 +45,7 @@ async def verify_admin(credentials: HTTPAuthorizationCredentials = Depends(secur
                 detail="Invalid authentication credentials",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-        
-        # For development - allow any authenticated user to be admin
-        # Remove this in production
         return username
-        
-        # Uncomment below for production admin check
-        # if "admin" not in roles:
-        #     raise HTTPException(
-        #         status_code=status.HTTP_403_FORBIDDEN,
-        #         detail="Admin access required"
-        #     )
-        # return username
         
     except JWTError:
         raise HTTPException(

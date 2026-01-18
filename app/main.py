@@ -1,8 +1,7 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, HTTPException, status, Request
+from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
@@ -11,13 +10,9 @@ from app.config import settings
 from app.logging_config import setup_logging, get_logger
 from app.middleware import RequestTrackingMiddleware, error_handler, get_metrics_data, MetricsMiddleware
 from app.database import get_db, init_database, close_database, db_health
-from app.models import Book, Review, Author, Genre
+from app.models import Book, Author, Genre
 from app.crud import *
-from app.llama3_minimal import generate_summary, generate_summary_llama3
-from app.auth import verify_user
-from app.recommendations import recommend_books
-from app.schemas import BookCreate, BookResponse, BookUpdate, ReviewCreate, ReviewResponse, AuthorCreate, AuthorResponse, GenreCreate, GenreResponse
-from app.schemas import GenerateSummaryRequest, GenerateSummaryResponse
+from app.schemas import BookCreate, BookResponse, BookUpdate, AuthorCreate, AuthorResponse, GenreCreate, GenreResponse
 from app.rag_pipeline_minimal import rag_pipeline
 from app.routes import auth, users, documents, ingestion
 

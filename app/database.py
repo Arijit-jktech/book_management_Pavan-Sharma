@@ -4,7 +4,6 @@ from sqlalchemy.pool import NullPool
 from sqlalchemy import event, text
 from app.config import settings
 from app.logging_config import get_logger
-import asyncio
 from typing import AsyncGenerator
 import time
 

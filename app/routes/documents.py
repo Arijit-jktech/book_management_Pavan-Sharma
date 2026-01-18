@@ -16,6 +16,15 @@ async def upload_document(
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db)
 ):
+    """
+    Upload a new document.
+
+    - Reads the uploaded file content.
+    - Uploads the file to S3 in production or stores locally in development.
+    - Saves document metadata to the database.
+    - Returns document info and S3 details if applicable.
+    - Raises 500 if upload or database save fails.
+    """
     try:
         # Read file content for S3 upload if needed
         file_content = await file.read()
@@ -54,6 +63,12 @@ async def upload_document(
 
 @router.get("/")
 async def list_documents(db: AsyncSession = Depends(get_db)):
+    """
+    List all documents.
+
+    - Retrieves all documents from the database.
+    - Returns a list of document metadata, including download URLs.
+    """
     result = await db.execute(select(Document))
     documents = result.scalars().all()
     
@@ -72,6 +87,15 @@ async def list_documents(db: AsyncSession = Depends(get_db)):
 
 @router.get("/{document_id}/download")
 async def download_document(document_id: int, db: AsyncSession = Depends(get_db)):
+    """
+    Download a document by its ID.
+
+    - Returns the file as a download.
+    - In development, returns a placeholder text file.
+    - In production, redirects to the S3 presigned URL.
+    - Raises 404 if the document is not found.
+    - Raises 500 if download fails.
+    """
     result = await db.execute(select(Document).where(Document.id == document_id))
     document = result.scalar_one_or_none()
     
@@ -103,6 +127,15 @@ async def download_document(document_id: int, db: AsyncSession = Depends(get_db)
 
 @router.post("/{document_id}/summary")
 async def generate_document_summary(document_id: int, db: AsyncSession = Depends(get_db)):
+    """
+    Generate a summary for a document.
+
+    - Retrieves the document by ID.
+    - Calls the LLM summary function on document metadata.
+    - Returns the generated summary.
+    - Raises 404 if the document is not found.
+    - Raises 500 if summary generation fails.
+    """
     result = await db.execute(select(Document).where(Document.id == document_id))
     document = result.scalar_one_or_none()
     
@@ -126,6 +159,12 @@ async def generate_document_summary(document_id: int, db: AsyncSession = Depends
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_user)])
 async def delete_document(document_id: int, db: AsyncSession = Depends(get_db)):
+    """
+    Delete a document by its ID.
+
+    - Removes the document record from the database.
+    - Raises 404 if the document is not found.
+    """
     result = await db.execute(select(Document).where(Document.id == document_id))
     document = result.scalar_one_or_none()
     if not document:

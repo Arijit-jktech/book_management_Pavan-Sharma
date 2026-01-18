@@ -2,7 +2,21 @@ from app.config import settings
 from typing import Optional
 
 class S3Service:
+    """
+    Service for handling file uploads and downloads with AWS S3 or local storage.
+
+    Attributes:
+        enabled (bool): Indicates if S3 is enabled (production) or not (development).
+        s3_client: Boto3 S3 client instance (if enabled).
+        bucket_name (str): Name of the S3 bucket.
+    """
     def __init__(self):
+        """
+        Initialize the S3Service.
+
+        Sets up the S3 client and bucket name if S3 is enabled via settings.
+        Falls back to local mode if boto3 is not available or settings.USE_S3 is False.
+        """
         self.enabled = settings.USE_S3
         if self.enabled:
             try:
@@ -23,7 +37,16 @@ class S3Service:
                 self.enabled = False
 
     async def upload_file(self, file_content: bytes, filename: str) -> Optional[str]:
-        """Upload file to S3 in production, return local path in development"""
+        """
+        Upload a file to S3 in production, or return the filename in development.
+
+        Args:
+            file_content (bytes): The file content to upload.
+            filename (str): The original filename.
+
+        Returns:
+            Optional[str]: The S3 key if uploaded to S3, or the filename in development.
+        """
         if not self.enabled:
             # Local development - just return filename
             return filename
@@ -46,7 +69,15 @@ class S3Service:
             return None
 
     def _get_content_type(self, filename: str) -> str:
-        """Get content type based on file extension"""
+        """
+        Get the MIME content type based on the file extension.
+
+        Args:
+            filename (str): The filename to check.
+
+        Returns:
+            str: The MIME type for the file.
+        """
         extension = filename.split('.')[-1].lower() if '.' in filename else ''
         content_types = {
             'pdf': 'application/pdf',
@@ -60,7 +91,15 @@ class S3Service:
         return content_types.get(extension, 'application/octet-stream')
 
     def get_file_url(self, s3_key: str) -> str:
-        """Generate presigned URL for production, return filename for development"""
+        """
+        Generate a presigned URL for an S3 object in production, or return a local path in development.
+
+        Args:
+            s3_key (str): The S3 key or filename.
+
+        Returns:
+            str: The presigned URL (production) or local file path (development).
+        """
         if not self.enabled:
             return f"/local/files/{s3_key}"
         

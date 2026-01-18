@@ -10,6 +10,15 @@ router = APIRouter(prefix="/authors", tags=["Authors"])
 
 @router.post("/", response_model=AuthorResponse)
 async def create_author(author: AuthorCreate, db: AsyncSession = Depends(get_db)):
+    """
+    Create a new author.
+
+    - Checks if an author with the same name already exists.
+    - If not, creates and saves the new author to the database.
+    - Returns the created author.
+    - Raises 400 if the author already exists.
+    - Raises 500 if there is a database error.
+    """
     try:
         result = await db.execute(select(Author).where(Author.name == author.name))
         if result.scalar_one_or_none():
@@ -28,5 +37,10 @@ async def create_author(author: AuthorCreate, db: AsyncSession = Depends(get_db)
 
 @router.get("/", response_model=List[AuthorResponse])
 async def get_authors(db: AsyncSession = Depends(get_db)):
+    """
+    Retrieve all authors.
+
+    - Returns a list of all authors in the database, ordered by name.
+    """
     result = await db.execute(select(Author).order_by(Author.name))
     return result.scalars().all()

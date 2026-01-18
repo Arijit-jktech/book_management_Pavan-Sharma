@@ -13,16 +13,41 @@ from typing import List
 router = APIRouter(prefix="/admin/users", tags=["Admin - User Management"])
 
 class CreateUserRequest(BaseModel):
+    """
+    Request schema for creating a new user.
+
+    Attributes:
+        username (str): The username for the new user.
+        password (str): The password for the new user.
+        role_names (List[str]): List of role names to assign to the user.
+    """
     username: str
     password: str
     role_names: List[str] = []
 
 class UpdateUserRequest(BaseModel):
+    """
+    Request schema for updating an existing user.
+
+    Attributes:
+        username (str, optional): The new username.
+        is_active (bool, optional): Whether the user is active.
+        role_names (List[str], optional): List of role names to assign to the user.
+    """
     username: str = None
     is_active: bool = None
     role_names: List[str] = None
 
 class UserResponse(BaseModel):
+    """
+    Response schema for user information.
+
+    Attributes:
+        id (int): User ID.
+        username (str): Username.
+        is_active (bool): Whether the user is active.
+        roles (List[str]): List of role names assigned to the user.
+    """
     id: int
     username: str
     is_active: bool
@@ -30,6 +55,16 @@ class UserResponse(BaseModel):
 
 @router.post("/", response_model=dict)
 async def create_user(user_data: CreateUserRequest, db: AsyncSession = Depends(get_db)):
+    """
+    Create a new user.
+
+    - Checks if the username already exists.
+    - Hashes the password and creates the user.
+    - Assigns specified roles or the default 'user' role.
+    - Returns a success message and user ID.
+    - Raises 400 if the username exists.
+    - Raises 500 on database error.
+    """
     try:
         # Check if user exists
         result = await db.execute(select(User).where(User.username == user_data.username))
@@ -67,6 +102,12 @@ async def create_user(user_data: CreateUserRequest, db: AsyncSession = Depends(g
 
 @router.get("/", response_model=List[UserResponse], dependencies=[Depends(verify_admin)])
 async def list_users(db: AsyncSession = Depends(get_db)):
+    """
+    List all users.
+
+    - Returns a list of all users with their roles and status.
+    - Only accessible by admin users.
+    """
     result = await db.execute(select(User).options(selectinload(User.roles)))
     users = result.scalars().all()
     
@@ -82,6 +123,13 @@ async def list_users(db: AsyncSession = Depends(get_db)):
 
 @router.put("/{user_id}", response_model=dict, dependencies=[Depends(verify_admin)])
 async def update_user(user_id: int, user_data: UpdateUserRequest, db: AsyncSession = Depends(get_db)):
+    """
+    Update an existing user.
+
+    - Updates username, active status, and roles as provided.
+    - Only accessible by admin users.
+    - Raises 404 if user is not found.
+    """
     result = await db.execute(select(User).options(selectinload(User.roles)).where(User.id == user_id))
     user = result.scalar_one_or_none()
     
@@ -105,6 +153,13 @@ async def update_user(user_id: int, user_data: UpdateUserRequest, db: AsyncSessi
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_admin)])
 async def delete_user(user_id: int, db: AsyncSession = Depends(get_db)):
+    """
+    Delete a user by ID.
+
+    - Removes the user from the database.
+    - Only accessible by admin users.
+    - Raises 404 if user is not found.
+    """
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
     
@@ -116,6 +171,12 @@ async def delete_user(user_id: int, db: AsyncSession = Depends(get_db)):
 
 @router.get("/roles", response_model=List[dict], dependencies=[Depends(verify_admin)])
 async def list_roles(db: AsyncSession = Depends(get_db)):
+    """
+    List all roles.
+
+    - Returns a list of all roles with their permissions.
+    - Only accessible by admin users.
+    """
     result = await db.execute(select(Role))
     roles = result.scalars().all()
     return [{
@@ -128,6 +189,16 @@ async def list_roles(db: AsyncSession = Depends(get_db)):
     } for role in roles]
 
 class CreateRoleRequest(BaseModel):
+    """
+    Request schema for creating a new role.
+
+    Attributes:
+        name (str): Name of the role.
+        can_read (bool): Permission to read.
+        can_write (bool): Permission to write.
+        can_delete (bool): Permission to delete.
+        is_admin (bool): Whether the role has admin privileges.
+    """
     name: str
     can_read: bool = True
     can_write: bool = False
@@ -135,6 +206,16 @@ class CreateRoleRequest(BaseModel):
     is_admin: bool = False
 
 class UpdateRoleRequest(BaseModel):
+    """
+    Request schema for updating a role.
+
+    Attributes:
+        name (str, optional): New name for the role.
+        can_read (bool, optional): Permission to read.
+        can_write (bool, optional): Permission to write.
+        can_delete (bool, optional): Permission to delete.
+        is_admin (bool, optional): Whether the role has admin privileges.
+    """
     name: str = None
     can_read: bool = None
     can_write: bool = None
@@ -143,6 +224,14 @@ class UpdateRoleRequest(BaseModel):
 
 @router.post("/roles", response_model=dict, dependencies=[Depends(verify_admin)])
 async def create_role(role_data: CreateRoleRequest, db: AsyncSession = Depends(get_db)):
+    """
+    Create a new role.
+
+    - Checks if the role already exists.
+    - Saves the new role to the database.
+    - Only accessible by admin users.
+    - Raises 400 if the role exists.
+    """
     # Check if role exists
     result = await db.execute(select(Role).where(Role.name == role_data.name))
     if result.scalar_one_or_none():
@@ -161,6 +250,13 @@ async def create_role(role_data: CreateRoleRequest, db: AsyncSession = Depends(g
 
 @router.put("/roles/{role_id}", response_model=dict, dependencies=[Depends(verify_admin)])
 async def update_role(role_id: int, role_data: UpdateRoleRequest, db: AsyncSession = Depends(get_db)):
+    """
+    Update an existing role.
+
+    - Updates role name and permissions as provided.
+    - Only accessible by admin users.
+    - Raises 404 if role is not found.
+    """
     result = await db.execute(select(Role).where(Role.id == role_id))
     role = result.scalar_one_or_none()
     
@@ -183,6 +279,13 @@ async def update_role(role_id: int, role_data: UpdateRoleRequest, db: AsyncSessi
 
 @router.post("/{user_id}/assign-role")
 async def assign_role_to_user(user_id: int, role_name: str, db: AsyncSession = Depends(get_db)):
+    """
+    Assign a role to a user.
+
+    - Adds the specified role to the user's roles.
+    - Raises 404 if user or role is not found.
+    - Does nothing if the user already has the role.
+    """
     # Get user
     user_result = await db.execute(select(User).where(User.id == user_id))
     user = user_result.scalar_one_or_none()
@@ -204,6 +307,12 @@ async def assign_role_to_user(user_id: int, role_name: str, db: AsyncSession = D
 
 @router.delete("/{user_id}/remove-role")
 async def remove_role_from_user(user_id: int, role_name: str, db: AsyncSession = Depends(get_db)):
+    """
+    Remove a role from a user.
+
+    - Removes the specified role from the user's roles.
+    - Raises 404 if user or role is not found, or if user does not have the role.
+    """
     # Get user with roles
     user_result = await db.execute(select(User).options(selectinload(User.roles)).where(User.id == user_id))
     user = user_result.scalar_one_or_none()
@@ -227,6 +336,12 @@ async def remove_role_from_user(user_id: int, role_name: str, db: AsyncSession =
 
 @router.get("/{user_id}/roles")
 async def get_user_roles(user_id: int, db: AsyncSession = Depends(get_db)):
+    """
+    Get all roles assigned to a user.
+
+    - Returns the user's ID, username, and a list of assigned role names.
+    - Raises 404 if user is not found.
+    """
     user_result = await db.execute(select(User).options(selectinload(User.roles)).where(User.id == user_id))
     user = user_result.scalar_one_or_none()
     if not user:

@@ -18,9 +18,9 @@ class Settings(BaseSettings):
     # Database
     DB_HOST: str = Field(default="localhost", description="Database host")
     DB_PORT: int = Field(default=5432, description="Database port")
-    DB_NAME: str = Field(default="book_mgmt", description="Database name")
-    DB_USER: str = Field(default="postgres", description="Database user")
-    DB_PASSWORD: str = Field(default="password", description="Database password")
+    DB_NAME: str = Field(default="", description="Database name")
+    DB_USER: str = Field(default="", description="Database user")
+    DB_PASSWORD: str = Field(default="", description="Database password")
     DB_POOL_SIZE: int = Field(default=20, description="Database connection pool size")
     DB_MAX_OVERFLOW: int = Field(default=30, description="Database max overflow connections")
     
@@ -32,13 +32,21 @@ class Settings(BaseSettings):
     
     # External APIs
     OPENROUTER_API_KEY: str = Field(default="dummy_key", description="OpenRouter API key")
-    OPENROUTER_MODEL: str = Field(default="meta-llama/llama-3-8b-instruct", description="OpenRouter model")
-    
+    OPENROUTER_MODEL: str = Field(default="", description="OpenRouter model")
+    # Embedding model
+    EMBEDDING_MODEL_NAME: str = Field(default="", description="Embedding model name")
+
+    JWT_SECRET_KEY: str = Field(..., description="JWT secret key")
+    JWT_ALGORITHM: str = Field(default="HS256", description="JWT signing algorithm")
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30, description="Access token expiration time in minutes")
+
     # AWS Configuration
-    AWS_REGION: str = Field(default="us-east-1", description="AWS region")
+    AWS_REGION: str = Field(default="", description="AWS region")
     AWS_ACCESS_KEY_ID: Optional[str] = Field(default=None, description="AWS access key")
     AWS_SECRET_ACCESS_KEY: Optional[str] = Field(default=None, description="AWS secret key")
     S3_BUCKET_NAME: Optional[str] = Field(default=None, description="S3 bucket name")
+
+
     
     # Logging
     LOG_LEVEL: str = Field(default="INFO", description="Logging level")
